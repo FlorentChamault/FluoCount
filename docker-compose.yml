@@ -1,0 +1,89 @@
+name: fluocount
+
+x-durci: &durci
+  restart: unless-stopped
+  read_only: true
+  tmpfs: [/tmp]
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+
+x-fluocount-env: &fluocount-env
+  FLUOCOUNT_DATABASE_URL: postgresql+psycopg://fluocount:${POSTGRES_PASSWORD:?Créez le fichier .env, voir le README}@db:5432/fluocount
+
+services:
+  db:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: fluocount
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    volumes: ["db:/var/lib/postgresql/data"]
+    networks: [interne]
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "fluocount"]
+      interval: 5s
+      retries: 20
+
+  api:
+    <<: *durci
+    build: { context: ., dockerfile: api/Dockerfile }
+    image: fluocount-api
+    environment:
+      <<: *fluocount-env
+      FLUOCOUNT_ADMIN_EMAIL: ${ADMIN_EMAIL:-} # facultatif : sinon, premier compte créé dans le navigateur
+      FLUOCOUNT_ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
+      FLUOCOUNT_COOKIE_SECURE: ${COOKIE_SECURE:-false}
+      FLUOCOUNT_MAX_FILE_MB: ${MAX_FILE_MB:-500}
+      FLUOCOUNT_USER_QUOTA_GB: ${USER_QUOTA_GB:-50}
+    volumes: ["data:/data"]
+    networks: [interne]
+    depends_on: { db: { condition: service_healthy } }
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://localhost:8000/api/health')"]
+      interval: 10s
+      start_period: 30s
+      retries: 5
+
+  # Mode « pool » : toujours là, presque rien en mémoire au repos, un processus par analyse.
+  worker:
+    <<: *durci
+    build: { context: ., dockerfile: worker/Dockerfile }
+    image: fluocount-worker
+    entrypoint: ["python", "-m", "fluocount_worker"]
+    environment:
+      <<: *fluocount-env
+      OMP_NUM_THREADS: ${WORKER_CPUS:-4}
+    volumes: ["data:/data"]
+    networks: [interne]
+    depends_on: { api: { condition: service_healthy } }
+    mem_limit: ${WORKER_MEMORY:-6g}
+    cpus: ${WORKER_CPUS:-4}
+    cpu_shares: 256 # cède le processeur aux autres services du serveur
+    stop_grace_period: 40s
+
+  web:
+    <<: *durci
+    build: { context: ., dockerfile: web/Dockerfile }
+    image: fluocount-web
+    networks: [interne]
+
+  # Seul service joignable de l'extérieur, et seulement depuis la machine elle-même par défaut.
+  proxy:
+    <<: *durci
+    image: caddy:2-alpine
+    user: "1000:1000"
+    cap_add: [NET_BIND_SERVICE] # exigé par le binaire de l'image officielle
+    environment: { XDG_DATA_HOME: /tmp, XDG_CONFIG_HOME: /tmp }
+    volumes: ["./Caddyfile:/etc/caddy/Caddyfile:ro"]
+    ports: ["${LISTEN:-127.0.0.1:8095}:8080"]
+    networks: [interne, facade]
+    depends_on: [api, web]
+
+networks:
+  interne:
+    internal: true # aucun accès à Internet pour la base, l'API, le worker et le site
+  facade:
+
+volumes:
+  db:
+  data:

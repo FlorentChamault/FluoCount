@@ -1,0 +1,11 @@
+# Carte NVIDIA (toolkit installé sur la machine). Pas testé : aucun GPU disponible pendant le développement.
+# docker compose -f docker-compose.yml -f docker-compose.gpu.yml up -d --build
+services:
+  worker:
+    build:
+      args: { TORCH_INDEX: "https://download.pytorch.org/whl/cu132" }
+    environment: { USE_GPU: "true" }
+    deploy:
+      resources:
+        reservations:
+          devices: [{ driver: nvidia, count: 1, capabilities: [gpu] }]

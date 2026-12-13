@@ -1,0 +1,50 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "fluocount"
+version = "0.1.0"
+license = "AGPL-3.0-only"
+description = "Pourcentage de cellules fluorescentes dans des paires d'images de microscopie"
+requires-python = ">=3.11"
+dependencies = [
+    "numpy>=2",
+    "scipy>=1.13",
+    "scikit-image>=0.24",
+    "tifffile>=2025.1",
+    "imagecodecs",  # décompression LZW, JPEG, etc. des TIFF constructeurs
+    "pillow>=11",
+]
+
+[project.optional-dependencies]
+modele = ["cellpose==4.2.1.1"]
+dev = ["pytest>=8", "ruff", "mypy"]
+
+[project.scripts]
+fluocount = "fluocount.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.ruff]
+line-length = 110
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM", "RUF"]
+ignore = ["RUF001", "RUF002", "RUF003"]  # typographie française
+
+[tool.mypy]
+python_version = "3.12"
+strict = true
+
+[[tool.mypy.overrides]]
+module = ["skimage.*", "scipy.*", "cellpose.*", "tifffile.*", "torch.*"]
+ignore_missing_imports = true
+follow_imports = "skip"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+markers = ["modele: utilise les vrais poids Cellpose-SAM (lent, exclu par défaut)"]
+addopts = "-m 'not modele'"

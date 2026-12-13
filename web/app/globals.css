@@ -1,0 +1,83 @@
+@import "tailwindcss";
+@import "@fontsource-variable/instrument-sans/wght.css";
+
+@theme {
+  --font-sans: "Instrument Sans Variable", ui-sans-serif, system-ui, sans-serif;
+  --color-paper: #f3f5f4;
+  --color-card: #ffffff;
+  --color-ink: #15211d;
+  --color-soft: #5a6a64;
+  --color-line: #d8dfdc;
+  --color-leaf: #0a6b45;
+  --color-leaf-dark: #07523a;
+  --color-mint: #e2f1ea;
+  --color-pos: #3cff3c;
+  --color-neg: #ff5a4f;
+  --color-brick: #b3362b;
+  --color-blush: #fbeae8;
+  --color-amber: #7d4f00;
+  --color-honey: #fdf3dc;
+  --color-night: #0d1210;
+  --color-night-2: #18201d;
+  --color-night-line: #2c3834;
+  --color-night-soft: #9fb0a9;
+}
+
+@layer base {
+  body {
+    background: var(--color-paper);
+    color: var(--color-ink);
+  }
+  button:not(:disabled),
+  summary,
+  label:has(input[type="checkbox"]) {
+    cursor: pointer;
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-leaf);
+    outline-offset: 2px;
+  }
+  input[type="range"] {
+    accent-color: var(--color-leaf);
+  }
+}
+
+@utility btn {
+  @apply inline-flex min-h-10 items-center justify-center gap-2 rounded-lg px-4 text-sm font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-50;
+}
+
+@layer components {
+    .btn-primary {
+    @apply btn bg-leaf text-white hover:not-disabled:bg-leaf-dark;
+  }
+  .btn-quiet {
+    @apply btn border border-line bg-card hover:not-disabled:bg-paper;
+  }
+  .btn-danger {
+    @apply btn text-brick hover:not-disabled:bg-blush;
+  }
+  .field {
+    @apply min-h-10 w-full rounded-lg border border-line bg-card px-3 text-sm;
+  }
+  .card {
+    @apply rounded-xl border border-line bg-card;
+  }
+}
+
+.night {
+  background: var(--color-night);
+  color: #e8efec;
+}
+.night :focus-visible {
+  outline-color: var(--color-pos);
+}
+.night input[type="range"] {
+  accent-color: #5fd39b;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition: none !important;
+    animation: none !important;
+  }
+}

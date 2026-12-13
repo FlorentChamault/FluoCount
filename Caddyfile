@@ -1,0 +1,30 @@
+{
+	admin off
+	persist_config off
+	auto_https off
+	servers {
+		# Un Caddy placé devant, sur la même machine, transmet l'adresse réelle du visiteur.
+		trusted_proxies static private_ranges
+	}
+}
+
+:8080 {
+	encode zstd gzip
+
+	header {
+		# Le navigateur refuse tout chargement ou envoi vers un autre site.
+		# « unsafe-inline » : Next.js place ses données de démarrage dans la page.
+		Content-Security-Policy "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'"
+		X-Content-Type-Options nosniff
+		Referrer-Policy same-origin
+		X-Robots-Tag "noindex, nofollow"
+		-Server
+	}
+
+	handle /api/* {
+		reverse_proxy api:8000
+	}
+	handle {
+		reverse_proxy web:3000
+	}
+}

@@ -1,0 +1,9 @@
+# Développement : docker compose -f docker-compose.yml -f docker-compose.dev.yml up db api worker
+# puis, dans web/ : API_URL=http://localhost:8000 npm run dev
+services:
+  api:
+    command: ["sh", "-c", "alembic upgrade head && exec uvicorn fluocount_api.main:app --host 0.0.0.0 --reload --reload-dir src"]
+    environment: { PYTHONPATH: /app/api/src:/app/pipeline/src }
+    volumes: ["./api:/app/api:ro", "./pipeline:/app/pipeline:ro"]
+    ports: ["127.0.0.1:8000:8000"]
+    networks: [interne, facade]

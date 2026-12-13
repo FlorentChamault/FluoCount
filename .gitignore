@@ -1,0 +1,21 @@
+.venv/
+__pycache__/
+*.pyc
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+node_modules/
+.next/
+.env
+# Images de recherche et résultats : jamais dans le dépôt
+/data/
+/resultats/
+*.tif
+*.tiff
+/samples/
+web/.next/
+web/node_modules/
+web/test-results/
+web/next-env.d.ts
+*.tsbuildinfo
